@@ -1,26 +1,33 @@
 name: Build WDA IPA
 on:
-workflow_dispatch:
+  workflow_dispatch:
 jobs:
-build: runs-on: macos-14
-steps:
-- name: Checkout WDA
-uses: actions/checkout@v4
-with:
-repository: appium/WebDriverAgent
-path: WebDriverAgent
-- name: Compile and Package
-run: 
-cd WebDriverAgent mkdir -p build/Payload xcodebuild build-for-testing \
--project WebDriverAgent.xcodeproj\
--Scheme WebDriverAgentRunner \
--destination 'generic/platform=ioS' l
--configuration Release
--derivedDataPath build
-CODE_SIGNING_ALLOWED-NO
+  build: 
+    runs-on: macos-14
+    steps:
+      - name: Checkout WDA
+        uses: actions/checkout@v4
+        with:
+          repository: appium/WebDriverAgent
+          path: WebDriverAgent
+          
+    - name: Compile and Package
+      run: |
+        cd WebDriverAgent
+        mkdir -p build/Payload
+        xcodebuild build-for-testing \
+          -project WebDriverAgent.xcodeproj\
+          -scheme WebDriverAgentRunner \
+          -destination 'generic/platform=ioS' \
+          -configuration Release \
+          -derivedDataPath build \
+          CODE_SIGNING_ALLOWED-NO
 
-cp -r build/Build/Products/Release-iphoneos/WebDriverAgentRunner-Runner.appbuild/Payload/ cd build && zip -r../WebDriverAgentRunner.ipa Payload
-name: Upload IPA
-uses: actions/upload-artifact@v4 with:
-name: WebDriverAgentRunner-ipa 
-path: WebDriverAgentRunner.ipa
+        cp -r build/Build/Products/Release-iphoneos/WebDriverAgentRunner-Runner.app build/Payload/ 
+        cd build && zip -r ../WebDriverAgentRunner.ipa Payload
+        
+    - name: Upload IPA
+      uses: actions/upload-artifact@v4 
+      with:
+        name: WebDriverAgentRunner-ipa 
+        path: WebDriverAgentRunner.ipa
