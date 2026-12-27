@@ -1,33 +1,55 @@
 name: Build WDA IPA
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wda-builder
+  cancel-in-progress: true
+
 jobs:
-  build: 
+  build:
     runs-on: macos-14
+    timeout-minutes: 30
     steps:
       - name: Checkout WDA
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: appium/WebDriverAgent
+          ref: 30aac069ecf7891fe1673482d3e962b181e714b5
           path: WebDriverAgent
-          
-    - name: Compile and Package
-      run: |
-        cd WebDriverAgent
-        mkdir -p build/Payload
-        xcodebuild build-for-testing \
-          -project WebDriverAgent.xcodeproj\
-          -scheme WebDriverAgentRunner \
-          -destination 'generic/platform=ioS' \
-          -configuration Release \
-          -derivedDataPath build \
-          CODE_SIGNING_ALLOWED-NO
+          fetch-depth: 1
 
-        cp -r build/Build/Products/Release-iphoneos/WebDriverAgentRunner-Runner.app build/Payload/ 
-        cd build && zip -r ../WebDriverAgentRunner.ipa Payload
-        
-    - name: Upload IPA
-      uses: actions/upload-artifact@v4 
-      with:
-        name: WebDriverAgentRunner-ipa 
-        path: WebDriverAgentRunner.ipa
+      - name: Compile and Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd WebDriverAgent
+          mkdir -p build/Payload
+
+          xcodebuild build-for-testing \
+            -project WebDriverAgent.xcodeproj \
+            -scheme WebDriverAgentRunner \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+          cp -R \
+            build/Build/Products/Release-iphoneos/WebDriverAgentRunner-Runner.app \
+            build/Payload/
+
+          cd build
+          zip -r ../WebDriverAgentRunner.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: WebDriverAgentRunner-ipa
+          path: WebDriverAgentRunner.ipa
+          if-no-files-found: error
+          retention-days: 14
